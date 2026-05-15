@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - PORT=8080
+      - DATABASE_URL=postgres://log_user:log_pass@db:5432/topology?sslmode=disable
+      - LOG_LEVEL=info
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=log_user
+      - POSTGRES_PASSWORD=log_pass
+      - POSTGRES_DB=topology
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./migrations/000001_init_schema.up.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U log_user -d topology"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
